@@ -1,5 +1,6 @@
 import {
   ExecutionStage,
+  ExtractionMetadata,
   OnboardingDecision,
   VendorSubmissionInput,
 } from '@/types/vendor';
@@ -9,10 +10,17 @@ import { evaluateOnboardingDecision } from './rules/risk-engine';
 import { generateVendorCommunication } from './email-generator';
 
 export async function executeOnboardingPipeline(
-  input: VendorSubmissionInput
+  input: VendorSubmissionInput,
+  extractionMeta?: ExtractionMetadata
 ): Promise<OnboardingDecision> {
   const runId = `RUN-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 1000)}`;
   const evaluatedAt = new Date().toISOString();
+
+  const effectiveMeta: ExtractionMetadata = extractionMeta || {
+    mode: 'structured-form',
+    latencyMs: 120,
+    notes: 'Validated structured form submission and attached document schemas.',
+  };
 
   const stages: ExecutionStage[] = [
     {
@@ -47,10 +55,10 @@ export async function executeOnboardingPipeline(
     },
   ];
 
-  // Stage 1: Ingestion
+  // Stage 1: Ingestion & Extraction
   stages[0].status = 'completed';
-  stages[0].durationMs = 210;
-  stages[0].details = `Parsed ${input.documents.length} document(s): ${input.documents.map(d => d.type).join(', ')}`;
+  stages[0].durationMs = effectiveMeta.latencyMs;
+  stages[0].details = `${effectiveMeta.notes} (${input.documents.length} document(s) mapped)`;
 
   // Stage 2: Deterministic Rules
   const ruleChecks = runDeterministicChecks(input);
@@ -108,6 +116,8 @@ export async function executeOnboardingPipeline(
     riskTier: decisionResult.riskTier,
     summaryHeadline: decisionResult.summaryHeadline,
     summaryExplanation: decisionResult.summaryExplanation,
+    extractionMeta: effectiveMeta,
+    extractedSubmission: extractionMeta ? input : undefined,
     ruleChecks,
     entityMatches,
     stages,

@@ -10,13 +10,16 @@
 ### Run Locally
 ```bash
 npm install
+cp .env.example .env.local   # Optional: add GEMINI_API_KEY or OPENAI_API_KEY for live LLM extraction
 npm run dev
 ```
 Open **[http://localhost:3000](http://localhost:3000)**.
 
 ### Deploy on Vercel
 1. Push this repository to GitHub.
-2. Import it in **[vercel.com](https://vercel.com)** → **Add New Project** → **Deploy**.
+2. Import it in **[vercel.com](https://vercel.com)** → **Add New Project**.
+3. *(Optional)* Add `GEMINI_API_KEY` (or `OPENAI_API_KEY`) under **Environment Variables** for live AI extraction on raw emails/PDFs.
+4. Click **Deploy**.
 
 ---
 

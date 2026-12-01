@@ -47,10 +47,10 @@ export const ArchitectureGuide: React.FC = () => {
           <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
             <h4 className="font-semibold text-emerald-300">Why This Hybrid Pipeline Works</h4>
             <p className="text-slate-400 leading-relaxed">
-              • <strong>Extraction Layer:</strong> Normalizes PAN, GST REG-06, and Cancelled Cheque fields.
-              <br />• <strong>Deterministic Rules:</strong> Checks PAN 4th-char entity code, GSTIN state code + embedded PAN, and RBI IFSC format.
-              <br />• <strong>Entity Reconciliation:</strong> Resolves GST Trade Name vs Legal Name vs Bank Beneficiary.
-              <br />• <strong>Actionable Output:</strong> Generates ERP vendor master payload or itemized follow-up email.
+              • <strong>AI Extraction Layer (Stage 1):</strong> Parses messy vendor emails, raw text, or uploaded PDFs/images via Gemini or OpenAI REST API into strict JSON schemas (with a local regex fallback if no key is configured).
+              <br />• <strong>Deterministic Rules (Stage 2):</strong> Checks PAN 4th-char entity code, GSTIN state code + embedded PAN, and RBI IFSC format.
+              <br />• <strong>Entity Reconciliation (Stage 3):</strong> Resolves GST Trade Name vs Legal Name vs Bank Beneficiary.
+              <br />• <strong>Actionable Output (Stages 4–5):</strong> Calculates risk score and generates ERP vendor master payload or itemized follow-up email.
             </p>
           </div>
         </div>

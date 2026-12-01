@@ -7,6 +7,7 @@ import {
 } from '@/lib/sample-data';
 import {
   OnboardingDecision,
+  UploadedAttachment,
   VendorSubmissionInput,
 } from '@/types/vendor';
 import {
@@ -27,11 +28,44 @@ import {
   ChevronRight,
   Clock,
   Sparkles,
+  Upload,
+  Cpu,
 } from 'lucide-react';
 
+const SAMPLE_UNSTRUCTURED_EMAILS = {
+  clean: `Hi AP Team,
+
+Please onboard our vendor SwiftHaul Logistics (we operate under the trade name SwiftHaul Logistics, legal entity on GST REG-06 is Kaveri Freight Systems Private Limited).
+Constitution: Private Limited
+State: Haryana
+PAN: AABCK8391R
+GSTIN: 06AABCK8391R1Z2 (Status: Active)
+Contact: Ananya Verma (finance@swifthaul.in)
+
+Attached PAN Card, GST Certificate, and Cancelled Cheque for State Bank of India:
+Account Holder: Kaveri Freight Systems Private Limited
+Account Type: Current
+IFSC: SBIN0000691
+Account No: 38910294810`,
+  fraud: `Hello Procurement,
+
+Urgent onboarding request for Vayu Cloud Technologies Pvt Ltd (Maharashtra, Private Limited).
+PAN: AAACV7192D
+GSTIN: 27AAACV7192D1Z8 (Active)
+Email: billing@vayucloud.co.in
+
+Please disburse payments to our new ICICI Savings account as per attached cheque:
+Cheque Beneficiary Name: Rahul Enterprises
+IFSC: ICIC0000391
+Account Number: 039101504829`,
+};
+
 export const LiveRunner: React.FC = () => {
+  const [inputMode, setInputMode] = useState<'form' | 'ai_intake'>('form');
   const [selectedScenario, setSelectedScenario] = useState<SampleScenario>(SAMPLE_SCENARIOS[0]);
   const [submission, setSubmission] = useState<VendorSubmissionInput>(SAMPLE_SCENARIOS[0].payload);
+  const [rawText, setRawText] = useState<string>(SAMPLE_UNSTRUCTURED_EMAILS.clean);
+  const [attachment, setAttachment] = useState<UploadedAttachment | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [activeStageIndex, setActiveStageIndex] = useState<number>(-1);
   const [decision, setDecision] = useState<OnboardingDecision | null>(null);
@@ -40,10 +74,39 @@ export const LiveRunner: React.FC = () => {
 
   // Switch scenario preset
   const handleSelectScenario = (scenario: SampleScenario) => {
+    setInputMode('form');
     setSelectedScenario(scenario);
     setSubmission(JSON.parse(JSON.stringify(scenario.payload)));
     setDecision(null);
     setActiveStageIndex(-1);
+  };
+
+  // Handle PDF/Image/Text upload
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.type === 'text/plain') {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setRawText(String(reader.result || ''));
+        setAttachment(null);
+      };
+      reader.readAsText(file);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const resultStr = String(reader.result || '');
+      const base64Data = resultStr.includes(',') ? resultStr.split(',')[1] : resultStr;
+      setAttachment({
+        fileName: file.name,
+        mimeType: file.type || 'application/pdf',
+        base64Data,
+      });
+    };
+    reader.readAsDataURL(file);
   };
 
   // Run the blind processing pipeline
@@ -53,19 +116,28 @@ export const LiveRunner: React.FC = () => {
     setActiveStageIndex(0);
 
     // Smooth stage stepping simulation for visual clarity
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       setActiveStageIndex(i);
-      await new Promise(r => setTimeout(r, 220));
+      await new Promise(r => setTimeout(r, 180));
     }
 
     try {
+      const payload =
+        inputMode === 'ai_intake'
+          ? {
+              rawText,
+              attachment: attachment || undefined,
+              scenarioTag: attachment ? `AI Doc (${attachment.fileName})` : 'AI Raw Text Intake',
+            }
+          : {
+              submission,
+              scenarioTag: selectedScenario.tag,
+            };
+
       const res = await fetch('/api/process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          submission,
-          scenarioTag: selectedScenario.tag,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!res.ok) {
@@ -73,6 +145,7 @@ export const LiveRunner: React.FC = () => {
       }
 
       const result: OnboardingDecision = await res.json();
+      setActiveStageIndex(4);
       setDecision(result);
     } catch (err) {
       console.error(err);
@@ -152,13 +225,98 @@ export const LiveRunner: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-indigo-400" />
-                <h3 className="text-sm font-semibold text-slate-200">Vendor Submission Payload</h3>
+                <h3 className="text-sm font-semibold text-slate-200">Vendor Submission Input</h3>
               </div>
-              <span className="text-[11px] font-mono px-2 py-0.5 bg-slate-800 text-slate-300 rounded border border-slate-700">
-                {submission.submissionId}
-              </span>
+              {/* Input Mode Toggle */}
+              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-[11px]">
+                <button
+                  onClick={() => setInputMode('form')}
+                  className={`px-2.5 py-1 rounded-md font-medium transition ${
+                    inputMode === 'form'
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Structured Form
+                </button>
+                <button
+                  onClick={() => setInputMode('ai_intake')}
+                  className={`px-2.5 py-1 rounded-md font-medium flex items-center gap-1 transition ${
+                    inputMode === 'ai_intake'
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <Cpu className="h-3 w-3" />
+                  <span>AI Text / PDF</span>
+                </button>
+              </div>
             </div>
 
+            {inputMode === 'ai_intake' ? (
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-slate-400">
+                    Paste messy vendor email/text or upload a PAN/GST/Cheque PDF:
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRawText(SAMPLE_UNSTRUCTURED_EMAILS.clean)}
+                    className="text-[11px] px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 transition"
+                  >
+                    Load Messy Trade-Name Email
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRawText(SAMPLE_UNSTRUCTURED_EMAILS.fraud)}
+                    className="text-[11px] px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 transition"
+                  >
+                    Load Messy Fraud Email
+                  </button>
+                </div>
+
+                <textarea
+                  rows={11}
+                  value={rawText}
+                  onChange={e => setRawText(e.target.value)}
+                  placeholder="Paste unstructured vendor onboarding email, PAN/GST details, and bank info..."
+                  className="w-full text-xs font-mono bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-200 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                />
+
+                {/* Optional File Upload */}
+                <label className="flex items-center justify-between p-3 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 hover:border-indigo-500/60 cursor-pointer transition">
+                  <div className="flex items-center gap-2.5 text-xs text-slate-300 truncate">
+                    <Upload className="h-4 w-4 text-indigo-400 flex-shrink-0" />
+                    <span className="truncate">
+                      {attachment ? `Attached: ${attachment.fileName}` : 'Attach PDF / Image / TXT (Optional)'}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-400 px-2 py-0.5 rounded bg-slate-800">
+                    Browse
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.txt"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                  />
+                </label>
+
+                {attachment && (
+                  <button
+                    type="button"
+                    onClick={() => setAttachment(null)}
+                    className="text-[11px] text-rose-400 hover:underline"
+                  >
+                    Remove attached file
+                  </button>
+                )}
+              </div>
+            ) : (
+            <>
             {/* Company Info */}
             <div className="space-y-3">
               <div>
@@ -341,6 +499,8 @@ export const LiveRunner: React.FC = () => {
                 ))}
               </div>
             </div>
+            </>
+            )}
 
             {/* Submit Action Button */}
             <div className="pt-2">
@@ -372,15 +532,22 @@ export const LiveRunner: React.FC = () => {
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center justify-between">
               <span>Live Execution Pipeline</span>
               {decision && (
-                <span className="font-mono text-[11px] text-indigo-400">
-                  Total Latency: ~870ms
-                </span>
+                <div className="flex items-center gap-2">
+                  {decision.extractionMeta && (
+                    <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                      Stage 1: {decision.extractionMeta.mode}
+                    </span>
+                  )}
+                  <span className="font-mono text-[11px] text-indigo-400">
+                    {decision.stages.reduce((acc, s) => acc + (s.durationMs || 0), 0)}ms
+                  </span>
+                </div>
               )}
             </h3>
 
             <div className="space-y-2">
               {[
-                { name: '1. Ingestion & Schema Extraction', desc: 'Reads PAN, GST REG-06, and Cancelled Cheque fields' },
+                { name: '1. Ingestion & AI Schema Extraction', desc: 'Extracts PAN, GST REG-06, and Cancelled Cheque fields via LLM/schema' },
                 { name: '2. Deterministic Indian Statutory Checks', desc: 'PAN 4th-char entity code, GSTIN state/PAN match, RBI IFSC' },
                 { name: '3. Cross-Entity Reconciliation', desc: 'Resolves Legal Name vs Trade Name vs Cheque Holder' },
                 { name: '4. Weighted Risk Scoring', desc: 'Calculates 0-100 risk score and status tier' },
@@ -388,6 +555,7 @@ export const LiveRunner: React.FC = () => {
               ].map((stage, idx) => {
                 const isCompleted = decision !== null || idx < activeStageIndex;
                 const isCurrent = isRunning && idx === activeStageIndex;
+                const liveDetail = decision?.stages?.[idx]?.details;
                 return (
                   <div
                     key={idx}
@@ -415,7 +583,7 @@ export const LiveRunner: React.FC = () => {
                         <p className={`text-xs font-medium ${isCompleted || isCurrent ? 'text-slate-200' : 'text-slate-500'}`}>
                           {stage.name}
                         </p>
-                        <p className="text-[11px] text-slate-400">{stage.desc}</p>
+                        <p className="text-[11px] text-slate-400">{liveDetail || stage.desc}</p>
                       </div>
                     </div>
                     <div>

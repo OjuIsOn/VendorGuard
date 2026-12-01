@@ -72,6 +72,19 @@ export interface ExecutionStage {
   timestamp: string;
 }
 
+export interface UploadedAttachment {
+  fileName: string;
+  mimeType: string;
+  base64Data: string;
+}
+
+export interface ExtractionMetadata {
+  mode: 'structured-form' | 'gemini-llm' | 'openai-llm' | 'local-fallback';
+  model?: string;
+  latencyMs: number;
+  notes: string;
+}
+
 export interface OnboardingDecision {
   runId: string;
   submissionId: string;
@@ -82,6 +95,8 @@ export interface OnboardingDecision {
   riskTier: 'LOW' | 'MEDIUM' | 'HIGH';
   summaryHeadline: string;
   summaryExplanation: string;
+  extractionMeta?: ExtractionMetadata;
+  extractedSubmission?: VendorSubmissionInput;
   ruleChecks: RuleCheckResult[];
   entityMatches: EntityMatchResult[];
   stages: ExecutionStage[];
