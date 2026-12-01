@@ -121,7 +121,7 @@ export const DashboardView: React.FC = () => {
             <span className="text-2xl font-extrabold text-amber-400">{pendingCount}</span>
             <span className="text-xs text-slate-400">Auto-notified</span>
           </div>
-          <p className="mt-1 text-[11px] text-slate-400">Missing W-9 or expired COI remediation</p>
+          <p className="mt-1 text-[11px] text-slate-400">PAN/GST mismatch or missing cancelled cheque</p>
         </div>
       </div>
 

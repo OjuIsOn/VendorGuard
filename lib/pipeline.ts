@@ -17,19 +17,19 @@ export async function executeOnboardingPipeline(
   const stages: ExecutionStage[] = [
     {
       id: 'stage-1',
-      name: 'Document Ingestion & Multi-modal Extraction',
+      name: 'Document Ingestion & Schema Extraction',
       status: 'pending',
       timestamp: new Date().toISOString(),
     },
     {
       id: 'stage-2',
-      name: 'Deterministic Tax & Banking Verification',
+      name: 'Deterministic PAN, GSTIN & IFSC Checks',
       status: 'pending',
       timestamp: new Date().toISOString(),
     },
     {
       id: 'stage-3',
-      name: 'Cross-Entity Reconciliation & Anti-Fraud Analysis',
+      name: 'Cross-Entity Reconciliation & Fraud Screening',
       status: 'pending',
       timestamp: new Date().toISOString(),
     },
@@ -41,65 +41,62 @@ export async function executeOnboardingPipeline(
     },
     {
       id: 'stage-5',
-      name: 'Autonomous Communication & ERP Sync Dispatch',
+      name: 'ERP Vendor Master Sync / Clarification Draft',
       status: 'pending',
       timestamp: new Date().toISOString(),
     },
   ];
 
-  // Stage 1: Document Ingestion & Extraction
-  stages[0].status = 'running';
-  stages[0].details = `Extracted structured schemas from ${input.documents.length} attached documents (${input.documents.map(d => d.type).join(', ')})`;
+  // Stage 1: Ingestion
   stages[0].status = 'completed';
-  stages[0].durationMs = 240;
+  stages[0].durationMs = 210;
+  stages[0].details = `Parsed ${input.documents.length} document(s): ${input.documents.map(d => d.type).join(', ')}`;
 
   // Stage 2: Deterministic Rules
-  stages[1].status = 'running';
   const ruleChecks = runDeterministicChecks(input);
   const passedRules = ruleChecks.filter(r => r.passed).length;
-  stages[1].details = `Evaluated ${ruleChecks.length} compliance rules (${passedRules} passed, ${ruleChecks.length - passedRules} flagged)`;
   stages[1].status = 'completed';
-  stages[1].durationMs = 180;
+  stages[1].durationMs = 160;
+  stages[1].details = `Evaluated ${ruleChecks.length} Indian statutory rules (${passedRules} passed, ${ruleChecks.length - passedRules} flagged)`;
 
   // Stage 3: Entity Reconciliation
-  stages[2].status = 'running';
   const entityMatches = reconcileEntities(input);
   const acceptableMatches = entityMatches.filter(m => m.isAcceptable).length;
-  stages[2].details = `Cross-referenced ${entityMatches.length} identity entities (${acceptableMatches} aligned, ${entityMatches.length - acceptableMatches} discrepancies)`;
   stages[2].status = 'completed';
-  stages[2].durationMs = 195;
+  stages[2].durationMs = 185;
+  stages[2].details = `Cross-checked ${entityMatches.length} entity pairs (${acceptableMatches} aligned, ${entityMatches.length - acceptableMatches} discrepancies)`;
 
   // Stage 4: Risk Scoring & Decision
-  stages[3].status = 'running';
   const decisionResult = evaluateOnboardingDecision(input, ruleChecks, entityMatches);
-  stages[3].details = `Assigned Risk Score: ${decisionResult.riskScore}/100 (${decisionResult.riskTier} Risk) -> Status: ${decisionResult.status}`;
   stages[3].status = 'completed';
-  stages[3].durationMs = 110;
+  stages[3].durationMs = 95;
+  stages[3].details = `Risk Score: ${decisionResult.riskScore}/100 (${decisionResult.riskTier}) -> ${decisionResult.status}`;
 
   // Stage 5: Action & Dispatch
-  stages[4].status = 'running';
   const failedRules = ruleChecks.filter(r => !r.passed);
   const failedEntities = entityMatches.filter(m => !m.isAcceptable);
   const vendorEmail = generateVendorCommunication(input, decisionResult.status, failedRules, failedEntities);
 
   let erpPayload = undefined;
   if (decisionResult.status === 'APPROVED') {
+    const cleanPan = input.panNumber.trim().toUpperCase();
     erpPayload = {
-      vendorMasterId: `VND-${Math.floor(100000 + Math.random() * 900000)}`,
+      vendorMasterId: `VND-IN-${Math.floor(100000 + Math.random() * 900000)}`,
       legalName: input.vendorName,
-      tradeName: input.dba,
-      taxIdentifierEncrypted: `ENC-AES256-${Buffer.from(input.taxId).toString('base64').substring(0, 12)}`,
-      bankRoutingMasked: `*****${input.bankingInfo.routingNumber.slice(-4)}`,
+      tradeName: input.tradeName,
+      panMasked: `******${cleanPan.slice(-4)}`,
+      gstin: input.gstin.trim().toUpperCase(),
+      ifscCode: input.bankingInfo.ifscCode.trim().toUpperCase(),
       bankAccountMasked: `******${input.bankingInfo.accountNumber.slice(-4)}`,
       paymentTerms: 'NET 30',
       status: 'ACTIVE_PAYABLE' as const,
     };
-    stages[4].details = `Generated ERP Vendor Master Record payload (#${erpPayload.vendorMasterId}) for automated NetSuite/SAP sync`;
+    stages[4].details = `Created ERP Vendor Master payload (#${erpPayload.vendorMasterId}) for NEFT/RTGS payout activation`;
   } else {
-    stages[4].details = `Drafted actionable vendor clarification notice (${vendorEmail?.actionItems.length || 0} required remediations)`;
+    stages[4].details = `Drafted vendor clarification email (${vendorEmail?.actionItems.length || 0} action item(s))`;
   }
   stages[4].status = 'completed';
-  stages[4].durationMs = 145;
+  stages[4].durationMs = 130;
 
   return {
     runId,

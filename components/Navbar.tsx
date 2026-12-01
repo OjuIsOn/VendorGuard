@@ -74,7 +74,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
         {/* Status Pill */}
         <div className="hidden lg:flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-medium text-emerald-400">
           <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>Rules Engine Active · Fed ABA Checksum Enabled</span>
+          <span>India KYC Engine Active · PAN · GSTIN · IFSC</span>
         </div>
       </div>
     </header>

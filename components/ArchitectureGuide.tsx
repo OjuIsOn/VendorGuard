@@ -2,16 +2,12 @@
 
 import React from 'react';
 import {
-  ShieldCheck,
   Cpu,
   Layers,
-  Sparkles,
   HelpCircle,
-  CheckCircle2,
-  AlertTriangle,
-  Flame,
   Scale,
   GitBranch,
+  AlertCircle,
 } from 'lucide-react';
 
 export const ArchitectureGuide: React.FC = () => {
@@ -25,146 +21,119 @@ export const ArchitectureGuide: React.FC = () => {
           </div>
           <div>
             <h2 className="text-base font-bold text-slate-100">
-              System Architecture & Interview Defense Guide
+              System Architecture, Scope & Interview Defense Guide
             </h2>
             <p className="text-xs text-slate-400">
-              Technical specifications, architectural trade-offs, and design rationale for Zamp AI Solutions Analyst debrief.
+              Built around Indian AP onboarding standards (PAN, GSTIN, IFSC, Cancelled Cheque) for Zamp AI Solutions Analyst debrief.
             </p>
           </div>
         </div>
       </div>
 
-      {/* 1. Core Philosophy: Why Hybrid Architecture? */}
+      {/* 1. Core Philosophy */}
       <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
         <div className="flex items-center gap-2 text-indigo-400 text-sm font-semibold">
           <Layers className="h-4 w-4" />
-          <span>1. Core Architectural Thesis: Perception vs Determinism</span>
+          <span>1. Core Design: Deterministic Compliance + Entity Reconciliation</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-            <h4 className="font-semibold text-rose-300 flex items-center gap-1.5">
-              <span>Why Pure LLM Wrappers Fail in Enterprise AP</span>
-            </h4>
+            <h4 className="font-semibold text-rose-300">Why Pure LLM Wrappers Fail in AP</h4>
             <p className="text-slate-400 leading-relaxed">
-              In financial operations, an LLM alone cannot be trusted for compliance. Models hallucinate on tax ID formats, cannot guarantee Federal Reserve routing modulo checksums, and lack deterministic auditability. An auditor cannot accept "the model said the vendor is safe."
+              In financial operations, an LLM alone cannot be trusted for compliance. Models hallucinate on PAN/GSTIN structure, miss state code mismatches, and cannot give deterministic audit trails when an auditor asks why a payout was blocked or approved.
             </p>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-            <h4 className="font-semibold text-emerald-300 flex items-center gap-1.5">
-              <span>Why Our Tiered Hybrid Model Wins</span>
-            </h4>
+            <h4 className="font-semibold text-emerald-300">Why This Hybrid Pipeline Works</h4>
             <p className="text-slate-400 leading-relaxed">
-              We separate concerns into a 4-tier pipeline:
-              <br />• <strong>AI Perception:</strong> Extracts unstructured PDFs and images into strict JSON contracts.
-              <br />• <strong>Deterministic Engine:</strong> Zero-hallucination math and regulatory syntax checks.
-              <br />• <strong>Entity Reconciliation:</strong> Resolves DBA, parent-subsidiary, and banking identities.
-              <br />• <strong>Autonomous Communication:</strong> Generates itemized, contextual recovery emails for humans.
+              • <strong>Extraction Layer:</strong> Normalizes PAN, GST REG-06, and Cancelled Cheque fields.
+              <br />• <strong>Deterministic Rules:</strong> Checks PAN 4th-char entity code, GSTIN state code + embedded PAN, and RBI IFSC format.
+              <br />• <strong>Entity Reconciliation:</strong> Resolves GST Trade Name vs Legal Name vs Bank Beneficiary.
+              <br />• <strong>Actionable Output:</strong> Generates ERP vendor master payload or itemized follow-up email.
             </p>
           </div>
         </div>
       </div>
 
-      {/* 2. The 5 Pipeline Stages */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-        <div className="flex items-center gap-2 text-indigo-400 text-sm font-semibold">
-          <GitBranch className="h-4 w-4" />
-          <span>2. End-to-End Pipeline Breakdown</span>
+      {/* 2. Honest Scope: What It Does vs What It Doesn't */}
+      <div className="bg-slate-900/90 border border-amber-500/30 rounded-2xl p-6 shadow-xl space-y-3">
+        <div className="flex items-center gap-2 text-amber-400 text-sm font-semibold">
+          <AlertCircle className="h-4 w-4" />
+          <span>2. Explicit Scope & Production Roadmap (Government Registry APIs)</span>
         </div>
-
-        <div className="space-y-3 text-xs">
-          {[
-            {
-              stage: 'Stage 1: Ingestion & Multi-modal Extraction',
-              focus: 'Document Schema Parsing',
-              detail: 'Accepts raw PDF and image uploads (W-9, W-8BEN-E, Voided Check, ACORD 25 COI). Normalizes unstructured documents into strict TypeScript/Zod schemas.',
-            },
-            {
-              stage: 'Stage 2: Deterministic Regulatory Engine',
-              focus: 'Zero-Hallucination Rules',
-              detail: 'Validates 9-digit ABA routing numbers using the Federal Reserve Modulo-10 checksum algorithm: (3(d1+d4+d7) + 7(d2+d5+d8) + (d3+d6+d9)) mod 10 == 0. Verifies IRS EIN campus prefixes and UK/EU VAT syntax.',
-            },
-            {
-              stage: 'Stage 3: Cross-Entity Anti-Fraud Reconciliation',
-              focus: 'Entity & Banking Resolution',
-              detail: 'Compares submitted vendor name against W-9 Box 1 (Legal Entity), Box 2 (DBA Trade Name), and Bank Beneficiary. Flags Business Email Compromise (BEC) diversion attempts while honoring legitimate DBA structures.',
-            },
-            {
-              stage: 'Stage 4: Weighted Risk Scoring & Policy Decision',
-              focus: 'Explainable Decisioning',
-              detail: 'Accumulates penalty weights into a transparent 0-100 risk score. Output is mapped into three clear operational states: APPROVED (Straight-through), PENDING (Action required), or REJECTED (High fraud risk).',
-            },
-            {
-              stage: 'Stage 5: Autonomous ERP Sync & Vendor Communication',
-              focus: 'Closing the Operational Loop',
-              detail: 'For Approved vendors, generates an encrypted payload ready for NetSuite/SAP sync. For Pending/Rejected vendors, generates a polite, itemized clarification email with a secure portal re-upload link.',
-            },
-          ].map((item, idx) => (
-            <div key={idx} className="p-3 bg-slate-950/60 border border-slate-800 rounded-xl space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-200">{item.stage}</span>
-                <span className="text-[10px] font-mono text-indigo-400 px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/20">
-                  {item.focus}
-                </span>
-              </div>
-              <p className="text-slate-400 text-[11px] leading-relaxed">{item.detail}</p>
-            </div>
-          ))}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">
+            <h5 className="font-semibold text-emerald-300">What This Prototype Verifies Live</h5>
+            <p className="text-slate-400 leading-relaxed">
+              • Document completeness (PAN, GST Certificate, Cancelled Cheque).
+              <br />• Indian statutory syntax & internal math (PAN 4th-char constitution check, 15-digit GSTIN state code + embedded PAN match, 11-char IFSC with 5th char <code>0</code>).
+              <br />• Cross-document consistency (Legal Name, Trade Name, Cheque Beneficiary).
+              <br />• Automated status routing (APPROVED / PENDING / REJECTED) + email drafting.
+            </p>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">
+            <h5 className="font-semibold text-amber-300">What It Scopes Out (Next Production Layer)</h5>
+            <p className="text-slate-400 leading-relaxed">
+              • <strong>Live Government Portal Lookups (GSTN / Income Tax PAN / MCA CIN)</strong> and <strong>IMPS Penny-Drop</strong> bank verification are intentionally left as the next integration layer.
+              <br />• <strong>Why:</strong> Live Indian KYC APIs (Karza, Signzy, Setu, Sandbox) require paid corporate KYC credentials, and synthetic demo vendors do not exist in live government records.
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* 3. The Edge Cases Explained */}
+      {/* 3. Edge Cases */}
       <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
         <div className="flex items-center gap-2 text-indigo-400 text-sm font-semibold">
           <Scale className="h-4 w-4" />
-          <span>3. The 4 Non-Trivial Edge Cases Tested</span>
+          <span>3. The 4 Non-Trivial Indian Edge Cases</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-xl space-y-1.5">
             <span className="text-[10px] font-semibold text-rose-400 uppercase tracking-wider">
-              Edge Case 1 · BEC Fraud Trap
+              Edge Case 1 · Payment Diversion
             </span>
-            <h5 className="font-semibold text-slate-200">Bank Account Beneficiary Mismatch</h5>
+            <h5 className="font-semibold text-slate-200">Cancelled Cheque Beneficiary Mismatch</h5>
             <p className="text-[11px] text-slate-400">
-              Vendor claims to be "Apex Cloud Technologies Inc", but the banking check routes to an affiliated entity "Apex Media & Holdings LLC" at an online neo-bank. The system immediately halts payment diversion.
+              Vendor submits valid PAN/GST for &quot;Vayu Cloud Technologies Pvt Ltd&quot;, but attaches a Savings account cheque in the name of &quot;Rahul Enterprises&quot;. System immediately halts onboarding (REJECTED).
             </p>
           </div>
 
           <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-xl space-y-1.5">
             <span className="text-[10px] font-semibold text-blue-400 uppercase tracking-wider">
-              Edge Case 2 · Subtle Data Structure
+              Edge Case 2 · GST Data Hierarchy
             </span>
-            <h5 className="font-semibold text-slate-200">DBA Trade Name vs Legal Entity</h5>
+            <h5 className="font-semibold text-slate-200">Trade Name vs Legal Name</h5>
             <p className="text-[11px] text-slate-400">
-              Vendor submits as "BlueWave Logistics". System parses Box 1 of W-9 as parent "Oceanic Freight Systems LLC" and Box 2 as "BlueWave Logistics", approving the legitimate trade structure without human intervention.
+              Vendor applies as brand name &quot;SwiftHaul Logistics&quot;, while PAN and Cheque are under parent &quot;Kaveri Freight Systems Private Limited&quot;. System resolves the GST REG-06 Trade Name without a false rejection.
             </p>
           </div>
 
           <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-xl space-y-1.5">
             <span className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">
-              Edge Case 3 · Automated Recovery
+              Edge Case 3 · Geographic / KYC Gap
             </span>
-            <h5 className="font-semibold text-slate-200">Expired Insurance Policy (COI)</h5>
+            <h5 className="font-semibold text-slate-200">GST State Code Mismatch & Missing Cheque</h5>
             <p className="text-[11px] text-slate-400">
-              ACORD 25 certificate expired 6 weeks prior to onboarding date, and coverage is $1M rather than required $2M. Triggers automatic itemized vendor clarification email with renewal requirements.
+              Vendor declares Telangana (36) but submits a Maharashtra GSTIN (27) and misses the Cancelled Cheque. Marked PENDING with an itemized vendor clarification email.
             </p>
           </div>
 
           <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-xl space-y-1.5">
             <span className="text-[10px] font-semibold text-purple-400 uppercase tracking-wider">
-              Edge Case 4 · Cross-Border Tax
+              Edge Case 4 · Constitution Mismatch
             </span>
-            <h5 className="font-semibold text-slate-200">Foreign Supplier Domestic W-9 Error</h5>
+            <h5 className="font-semibold text-slate-200">Personal PAN for Pvt Ltd & Suspended GST</h5>
             <p className="text-[11px] text-slate-400">
-              UK supplier inadvertently submits a standard US Form W-9 with a VAT number. System flags foreign tax withholding requirement and requests Form W-8BEN-E before 30% IRS backup withholding applies.
+              Company claims Private Limited but submits a founder&apos;s individual PAN (4th character &apos;P&apos; instead of &apos;C&apos;) and a Suspended GST certificate.
             </p>
           </div>
         </div>
       </div>
 
-      {/* 4. Interviewer Defense Q&A */}
+      {/* 4. Interview Q&A */}
       <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
         <div className="flex items-center gap-2 text-indigo-400 text-sm font-semibold">
           <HelpCircle className="h-4 w-4" />
@@ -174,28 +143,19 @@ export const ArchitectureGuide: React.FC = () => {
         <div className="space-y-3 text-xs">
           <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
             <p className="font-semibold text-indigo-300">
-              Q: "Why didn't you just ask an LLM in one prompt if this vendor is good?"
+              Q: &quot;Does this verify against live government records like GSTN or MCA?&quot;
             </p>
             <p className="text-slate-400 text-[11px] leading-relaxed">
-              <strong>Your Answer:</strong> "Because in financial audits and accounts payable, non-deterministic reasoning is unacceptable. If an auditor asks why a $500,000 disbursement was blocked or permitted, 'the prompt thought it looked fine' doesn't meet SOX compliance. We use AI for perception and entity resolution, and deterministic code for tax formats, banking checksums, and date boundaries."
+              <strong>Your Answer:</strong> &quot;Not in this prototype—and that was a deliberate scoping choice. Live GSTN, Income Tax PAN, and IMPS Penny-Drop APIs require paid KYC aggregator credentials (like Karza or Signzy), and synthetic test vendors don&apos;t exist in real govt portals. So this build proves the full decision, syntax, cross-document reconciliation, and exception-handling workflow locally, with a clean stage boundary where a live KYC API adapter plugs in.&quot;
             </p>
           </div>
 
           <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
             <p className="font-semibold text-indigo-300">
-              Q: "How does this scale to 500 vendors per month?"
+              Q: &quot;How did you make sure the backend isn&apos;t hardcoded to your 5 presets?&quot;
             </p>
             <p className="text-slate-400 text-[11px] leading-relaxed">
-              <strong>Your Answer:</strong> "The pipeline is completely stateless and asynchronous. In production, 70-80% of clean vendors are auto-approved in under 2 seconds (Straight-Through Processing). Human AP analysts only review the flagged 20-30%, where all discrepancies and drafted emails are already prepared."
-            </p>
-          </div>
-
-          <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
-            <p className="font-semibold text-indigo-300">
-              Q: "How did you ensure the system isn't hardcoded to test cases?"
-            </p>
-            <p className="text-slate-400 text-[11px] leading-relaxed">
-              <strong>Your Answer:</strong> "The backend API (`/api/process`) is completely blind. It receives raw JSON and document files, parses fields from scratch, evaluates all 7 deterministic rules, and runs entity reconciliation dynamically every time. The frontend scenario buttons simply pre-populate realistic form data for demo efficiency."
+              <strong>Your Answer:</strong> &quot;The `/api/process` endpoint has zero knowledge of scenario names. If you edit any PAN letter, change the GSTIN state digits, or change the cheque beneficiary name in the form, the rules engine recalculates everything from scratch dynamically.&quot;
             </p>
           </div>
         </div>

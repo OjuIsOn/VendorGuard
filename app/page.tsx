@@ -28,7 +28,7 @@ export default function Home() {
             Zamp AI Solutions Analyst Case Study · PS-2 Operations: Vendor Onboarding
           </p>
           <p className="font-mono text-[11px] text-slate-600">
-            Next.js 14 · TypeScript · Tailwind CSS · Pure Algorithmic AP Verification
+            Next.js 14 · TypeScript · Tailwind CSS · Indian AP & KYC Verification
           </p>
         </div>
       </footer>

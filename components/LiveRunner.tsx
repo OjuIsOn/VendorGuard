@@ -176,23 +176,58 @@ export const LiveRunner: React.FC = () => {
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-                    Tax ID ({submission.taxIdType})
+                    PAN Number
                   </label>
                   <input
                     type="text"
-                    value={submission.taxId}
-                    onChange={e => setSubmission({ ...submission, taxId: e.target.value })}
-                    className="mt-1 w-full text-xs font-mono bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500"
+                    value={submission.panNumber}
+                    onChange={e => setSubmission({ ...submission, panNumber: e.target.value })}
+                    className="mt-1 w-full text-xs font-mono uppercase bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
                   <label className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-                    Country
+                    GSTIN (15-Digit)
                   </label>
                   <input
                     type="text"
-                    value={submission.country}
-                    onChange={e => setSubmission({ ...submission, country: e.target.value })}
+                    value={submission.gstin}
+                    onChange={e => setSubmission({ ...submission, gstin: e.target.value })}
+                    className="mt-1 w-full text-xs font-mono uppercase bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+                    Entity Constitution
+                  </label>
+                  <select
+                    value={submission.entityType}
+                    onChange={e =>
+                      setSubmission({
+                        ...submission,
+                        entityType: e.target.value as VendorSubmissionInput['entityType'],
+                      })
+                    }
+                    className="mt-1 w-full text-xs bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="Private Limited">Private Limited</option>
+                    <option value="Public Limited">Public Limited</option>
+                    <option value="LLP">LLP</option>
+                    <option value="Partnership">Partnership</option>
+                    <option value="Proprietorship">Proprietorship</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+                    Registered State
+                  </label>
+                  <input
+                    type="text"
+                    value={submission.state}
+                    onChange={e => setSubmission({ ...submission, state: e.target.value })}
                     className="mt-1 w-full text-xs bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
@@ -213,9 +248,14 @@ export const LiveRunner: React.FC = () => {
 
             {/* Banking Details */}
             <div className="pt-3 border-t border-slate-800 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-                <Landmark className="h-4 w-4 text-emerald-400" />
-                <span>Banking Disbursement Details</span>
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
+                <div className="flex items-center gap-2">
+                  <Landmark className="h-4 w-4 text-emerald-400" />
+                  <span>NEFT / RTGS Bank Details</span>
+                </div>
+                <span className="text-[10px] font-mono text-slate-400">
+                  {submission.bankingInfo.accountType} A/C
+                </span>
               </div>
 
               <div>
@@ -238,18 +278,18 @@ export const LiveRunner: React.FC = () => {
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-                    Routing (ABA)
+                    IFSC Code
                   </label>
                   <input
                     type="text"
-                    value={submission.bankingInfo.routingNumber}
+                    value={submission.bankingInfo.ifscCode}
                     onChange={e =>
                       setSubmission({
                         ...submission,
-                        bankingInfo: { ...submission.bankingInfo, routingNumber: e.target.value },
+                        bankingInfo: { ...submission.bankingInfo, ifscCode: e.target.value },
                       })
                     }
-                    className="mt-1 w-full text-xs font-mono bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500"
+                    className="mt-1 w-full text-xs font-mono uppercase bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
@@ -340,9 +380,9 @@ export const LiveRunner: React.FC = () => {
 
             <div className="space-y-2">
               {[
-                { name: '1. Ingestion & Multi-modal Extraction', desc: 'Parses PDF schemas into structured JSON' },
-                { name: '2. Deterministic Regulatory Checks', desc: 'IRS EIN campus rules, Fed ABA checksum, VAT' },
-                { name: '3. Cross-Entity Reconciliation', desc: 'Resolves Legal Entity vs DBA vs Bank Holder' },
+                { name: '1. Ingestion & Schema Extraction', desc: 'Reads PAN, GST REG-06, and Cancelled Cheque fields' },
+                { name: '2. Deterministic Indian Statutory Checks', desc: 'PAN 4th-char entity code, GSTIN state/PAN match, RBI IFSC' },
+                { name: '3. Cross-Entity Reconciliation', desc: 'Resolves Legal Name vs Trade Name vs Cheque Holder' },
                 { name: '4. Weighted Risk Scoring', desc: 'Calculates 0-100 risk score and status tier' },
                 { name: '5. Action & Communication Dispatch', desc: 'Generates ERP master sync or vendor email' },
               ].map((stage, idx) => {
@@ -496,7 +536,7 @@ export const LiveRunner: React.FC = () => {
                 {activeTab === 'entity' && (
                   <div className="space-y-3">
                     <p className="text-xs text-slate-400">
-                      Cross-references submitted company identifiers against supporting W-9/W-8, banking checks, and insurance certs.
+                      Cross-references submitted company name against PAN Card, GST Certificate (REG-06), and Cancelled Cheque beneficiary.
                     </p>
                     <div className="space-y-2">
                       {decision.entityMatches.map((m, idx) => (
@@ -504,7 +544,7 @@ export const LiveRunner: React.FC = () => {
                           key={idx}
                           className={`p-3 rounded-xl border text-xs space-y-1.5 ${
                             m.isAcceptable
-                              ? m.matchType === 'DBA_RESOLVED'
+                              ? m.matchType === 'TRADE_NAME_RESOLVED'
                                 ? 'bg-blue-950/20 border-blue-500/30'
                                 : 'bg-slate-950/70 border-slate-800'
                               : 'bg-rose-950/20 border-rose-500/40'
@@ -515,7 +555,7 @@ export const LiveRunner: React.FC = () => {
                             <span
                               className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                                 m.isAcceptable
-                                  ? m.matchType === 'DBA_RESOLVED'
+                                  ? m.matchType === 'TRADE_NAME_RESOLVED'
                                     ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
                                     : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                                   : 'bg-rose-500/10 text-rose-400 border-rose-500/20'

@@ -1,4 +1,4 @@
-export type DocumentType = 'w9' | 'w8_bene' | 'voided_check' | 'coi';
+export type DocumentType = 'pan_card' | 'gst_certificate' | 'cancelled_cheque' | 'msme_udyam';
 
 export interface VendorDocument {
   id: string;
@@ -6,33 +6,33 @@ export interface VendorDocument {
   fileName: string;
   fileSize?: string;
   uploadedAt: string;
-  rawTextPreview?: string;
   extractedFields: Record<string, any>;
 }
+
+export type IndianEntityType =
+  | 'Private Limited'
+  | 'LLP'
+  | 'Partnership'
+  | 'Proprietorship'
+  | 'Public Limited';
 
 export interface VendorSubmissionInput {
   submissionId: string;
   vendorName: string;
-  dba?: string;
-  entityType: 'LLC' | 'Corporation' | 'Partnership' | 'Sole Proprietorship' | 'Non-US Entity';
-  taxId: string; // EIN or SSN or VAT
-  taxIdType: 'EIN' | 'SSN' | 'VAT' | 'OTHER';
+  tradeName?: string;
+  entityType: IndianEntityType;
+  panNumber: string;
+  gstin: string;
+  state: string;
   country: string;
-  address: {
-    line1: string;
-    city: string;
-    state: string;
-    postalCode: string;
-    country: string;
-  };
   contactEmail: string;
   contactName: string;
   bankingInfo: {
     bankName: string;
     accountHolderName: string;
-    routingNumber: string;
+    ifscCode: string;
     accountNumber: string;
-    accountType: 'Checking' | 'Savings';
+    accountType: 'Current' | 'Savings';
   };
   documents: VendorDocument[];
 }
@@ -41,12 +41,12 @@ export type RuleSeverity = 'CRITICAL' | 'WARNING' | 'INFO';
 
 export interface RuleCheckResult {
   ruleId: string;
-  category: 'TAX_COMPLIANCE' | 'BANKING_SECURITY' | 'INSURANCE_POLICY' | 'DOCUMENT_INTEGRITY';
+  category: 'TAX_COMPLIANCE' | 'BANKING_SECURITY' | 'DOCUMENT_INTEGRITY' | 'ENTITY_STATUS';
   name: string;
   description: string;
   passed: boolean;
   severity: RuleSeverity;
-  scoreImpact: number; // Penalty points if failed (e.g., -40 for bank mismatch)
+  scoreImpact: number;
   evidence: string;
   recommendedAction?: string;
 }
@@ -55,8 +55,8 @@ export interface EntityMatchResult {
   fieldComparison: string;
   submittedValue: string;
   documentValue: string;
-  matchType: 'EXACT' | 'SEMANTIC_EQUIVALENT' | 'DBA_RESOLVED' | 'MISMATCH';
-  confidence: number; // 0 to 1
+  matchType: 'EXACT' | 'SEMANTIC_EQUIVALENT' | 'TRADE_NAME_RESOLVED' | 'MISMATCH';
+  confidence: number;
   isAcceptable: boolean;
   notes: string;
 }
@@ -78,7 +78,7 @@ export interface OnboardingDecision {
   vendorName: string;
   evaluatedAt: string;
   status: DecisionStatus;
-  riskScore: number; // 0 - 100 (0 = Lowest Risk, 100 = Severe Fraud Risk)
+  riskScore: number;
   riskTier: 'LOW' | 'MEDIUM' | 'HIGH';
   summaryHeadline: string;
   summaryExplanation: string;
@@ -96,8 +96,9 @@ export interface OnboardingDecision {
     vendorMasterId: string;
     legalName: string;
     tradeName?: string;
-    taxIdentifierEncrypted: string;
-    bankRoutingMasked: string;
+    panMasked: string;
+    gstin: string;
+    ifscCode: string;
     bankAccountMasked: string;
     paymentTerms: string;
     status: 'ACTIVE_PAYABLE';

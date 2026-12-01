@@ -1,46 +1,45 @@
 import { AuditLogEntry, OnboardingDecision } from '@/types/vendor';
 
-// In-memory run store initialized with realistic prior audit log entries
 let runHistory: AuditLogEntry[] = [
   {
-    runId: 'RUN-M89X21-410',
-    vendorName: 'Datadog Cloud Services Inc',
+    runId: 'RUN-IN89X1-410',
+    vendorName: 'Tata Elxsi Engineering Services Ltd',
     submissionDate: '2026-11-27T14:32:00Z',
     status: 'APPROVED',
     riskScore: 0,
     criticalFlagsCount: 0,
     warningFlagsCount: 0,
-    scenarioTag: 'Enterprise SaaS',
+    scenarioTag: 'Clean KYC',
   },
   {
-    runId: 'RUN-M89X22-105',
-    vendorName: 'Summit Peak Logistics LLC',
+    runId: 'RUN-IN89X2-105',
+    vendorName: 'Deccan Agro Exports LLP',
     submissionDate: '2026-11-28T09:12:00Z',
     status: 'PENDING',
-    riskScore: 35,
-    criticalFlagsCount: 0,
-    warningFlagsCount: 2,
-    scenarioTag: 'Missing W-9 Signature',
+    riskScore: 65,
+    criticalFlagsCount: 2,
+    warningFlagsCount: 0,
+    scenarioTag: 'GSTIN State Mismatch',
   },
   {
-    runId: 'RUN-M89X23-994',
-    vendorName: 'QuickPay Merchant Services',
+    runId: 'RUN-IN89X3-994',
+    vendorName: 'Vayu Cloud Technologies Pvt Ltd',
     submissionDate: '2026-11-28T16:45:00Z',
     status: 'REJECTED',
-    riskScore: 85,
-    criticalFlagsCount: 2,
+    riskScore: 75,
+    criticalFlagsCount: 1,
     warningFlagsCount: 1,
-    scenarioTag: 'Flagged Neo-bank Routing',
+    scenarioTag: 'Cheque Beneficiary Mismatch',
   },
   {
-    runId: 'RUN-M89X24-302',
-    vendorName: 'NexGen Cyber Security Corp',
+    runId: 'RUN-IN89X4-302',
+    vendorName: 'Zoho Corp Private Limited',
     submissionDate: '2026-11-29T11:20:00Z',
     status: 'APPROVED',
-    riskScore: 5,
+    riskScore: 0,
     criticalFlagsCount: 0,
-    warningFlagsCount: 1,
-    scenarioTag: 'Annual Renewal',
+    warningFlagsCount: 0,
+    scenarioTag: 'Annual Vendor Renewal',
   },
 ];
 
@@ -49,9 +48,10 @@ export function getHistory(): AuditLogEntry[] {
 }
 
 export function recordRun(decision: OnboardingDecision, scenarioTag?: string): void {
-  const criticalCount = decision.ruleChecks.filter(r => !r.passed && r.severity === 'CRITICAL').length +
+  const criticalCount =
+    decision.ruleChecks.filter(r => !r.passed && r.severity === 'CRITICAL').length +
     decision.entityMatches.filter(m => !m.isAcceptable).length;
-  
+
   const warningCount = decision.ruleChecks.filter(r => !r.passed && r.severity === 'WARNING').length;
 
   const entry: AuditLogEntry = {
