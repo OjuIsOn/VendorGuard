@@ -136,23 +136,44 @@ function safeJsonParse(text: string): any {
   return JSON.parse(cleaned);
 }
 
+async function discoverFlashModels(apiKey: string): Promise<string[]> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    const models: any[] = data?.models || [];
+    return models
+      .filter(
+        m =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent') &&
+          typeof m.name === 'string' &&
+          /flash/i.test(m.name)
+      )
+      .map(m => m.name.replace(/^models\//, ''));
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Calls Google Gemini REST API (supports raw text + PDF/image inlineData).
- * Automatically falls back across common free-tier Flash models on 404/429.
+ * Automatically falls back across Flash models and discovers available models via ListModels if needed.
  */
 async function extractWithGemini(
   rawText: string,
   attachment?: UploadedAttachment
 ): Promise<{ parsed: any; model: string }> {
   const apiKey = process.env.GEMINI_API_KEY!.trim();
-  const candidates = Array.from(
+  const initialCandidates = Array.from(
     new Set(
       [
         process.env.GEMINI_MODEL,
         'gemini-2.5-flash',
+        'gemini-2.5-flash-lite',
         'gemini-2.0-flash',
-        'gemini-2.0-flash-lite',
-        'gemini-1.5-flash',
       ].filter(Boolean) as string[]
     )
   );
@@ -170,43 +191,58 @@ async function extractWithGemini(
     });
   }
 
-  let lastError = 'Unknown Gemini error';
+  const errors: string[] = [];
 
-  for (const model of candidates) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: {
-          temperature: 0,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
+  const tryModels = async (models: string[]) => {
+    for (const model of models) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: {
+            temperature: 0,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
 
-    if (!res.ok) {
-      const errText = await res.text();
-      lastError = `${model} HTTP ${res.status}: ${errText.slice(0, 180)}`;
-      // Retry next model if not found or rate limited; fail fast on bad API key (400/401/403)
-      if (res.status === 404 || res.status === 429 || res.status >= 500) {
+      if (!res.ok) {
+        const errText = await res.text();
+        const msg = `${model} (${res.status}): ${errText.slice(0, 120)}`;
+        errors.push(msg);
+        if (res.status === 404 || res.status === 429 || res.status >= 500) {
+          continue;
+        }
+        throw new Error(msg);
+      }
+
+      const data = await res.json();
+      const textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!textContent) {
+        errors.push(`${model}: Empty response`);
         continue;
       }
-      throw new Error(lastError);
-    }
 
-    const data = await res.json();
-    const textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!textContent) {
-      lastError = `${model}: Empty response from Gemini`;
-      continue;
+      return { parsed: safeJsonParse(textContent), model };
     }
+    return null;
+  };
 
-    return { parsed: safeJsonParse(textContent), model };
+  const firstAttempt = await tryModels(initialCandidates);
+  if (firstAttempt) return firstAttempt;
+
+  // Dynamically query ListModels if initial candidates were not found or rate-limited
+  const discovered = (await discoverFlashModels(apiKey)).filter(
+    m => !initialCandidates.includes(m)
+  );
+  if (discovered.length > 0) {
+    const secondAttempt = await tryModels(discovered.slice(0, 4));
+    if (secondAttempt) return secondAttempt;
   }
 
-  throw new Error(lastError);
+  throw new Error(errors.join(' | ') || 'No working Gemini Flash model found');
 }
 
 /**
