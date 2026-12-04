@@ -126,16 +126,36 @@ function buildSubmissionFromExtracted(raw: any): VendorSubmissionInput {
   };
 }
 
+function safeJsonParse(text: string): any {
+  const cleaned = text
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(cleaned);
+}
+
 /**
  * Calls Google Gemini REST API (supports raw text + PDF/image inlineData).
+ * Automatically falls back across common free-tier Flash models on 404/429.
  */
 async function extractWithGemini(
   rawText: string,
   attachment?: UploadedAttachment
 ): Promise<{ parsed: any; model: string }> {
-  const apiKey = process.env.GEMINI_API_KEY!;
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const apiKey = process.env.GEMINI_API_KEY!.trim();
+  const candidates = Array.from(
+    new Set(
+      [
+        process.env.GEMINI_MODEL,
+        'gemini-2.5-flash',
+        'gemini-2.0-flash',
+        'gemini-2.0-flash-lite',
+        'gemini-1.5-flash',
+      ].filter(Boolean) as string[]
+    )
+  );
 
   const parts: any[] = [
     { text: `${EXTRACTION_SYSTEM_PROMPT}\n\n--- VENDOR SUBMISSION INPUT ---\n${rawText || '(See attached document)'}` },
@@ -144,36 +164,49 @@ async function extractWithGemini(
   if (attachment?.base64Data) {
     parts.push({
       inlineData: {
-        mimeType: attachment.mimeType,
+        mimeType: attachment.mimeType || 'application/pdf',
         data: attachment.base64Data,
       },
     });
   }
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts }],
-      generationConfig: {
-        temperature: 0,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
+  let lastError = 'Unknown Gemini error';
 
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini API error (${res.status}): ${errText}`);
+  for (const model of candidates) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: {
+          temperature: 0,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      lastError = `${model} HTTP ${res.status}: ${errText.slice(0, 180)}`;
+      // Retry next model if not found or rate limited; fail fast on bad API key (400/401/403)
+      if (res.status === 404 || res.status === 429 || res.status >= 500) {
+        continue;
+      }
+      throw new Error(lastError);
+    }
+
+    const data = await res.json();
+    const textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!textContent) {
+      lastError = `${model}: Empty response from Gemini`;
+      continue;
+    }
+
+    return { parsed: safeJsonParse(textContent), model };
   }
 
-  const data = await res.json();
-  const textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!textContent) {
-    throw new Error('Empty response from Gemini API');
-  }
-
-  return { parsed: JSON.parse(textContent), model };
+  throw new Error(lastError);
 }
 
 /**
@@ -279,6 +312,7 @@ export async function extractVendorSubmission(
   attachment?: UploadedAttachment
 ): Promise<{ submission: VendorSubmissionInput; meta: ExtractionMetadata }> {
   const start = Date.now();
+  let failureReason = '';
 
   if (process.env.GEMINI_API_KEY) {
     try {
@@ -295,6 +329,7 @@ export async function extractVendorSubmission(
         },
       };
     } catch (err: any) {
+      failureReason = `Gemini failed (${err.message})`;
       console.warn('Gemini extraction failed, falling back to local parser:', err.message);
     }
   }
@@ -312,6 +347,7 @@ export async function extractVendorSubmission(
         },
       };
     } catch (err: any) {
+      failureReason = `${failureReason ? failureReason + '; ' : ''}OpenAI failed (${err.message})`;
       console.warn('OpenAI extraction failed, falling back to local parser:', err.message);
     }
   }
@@ -322,8 +358,9 @@ export async function extractVendorSubmission(
     meta: {
       mode: 'local-fallback',
       latencyMs: Date.now() - start,
-      notes:
-        'Parsed locally with regex fallback (add GEMINI_API_KEY or OPENAI_API_KEY to .env.local for live LLM + PDF multimodal extraction).',
+      notes: failureReason
+        ? `${failureReason} — used local regex fallback.`
+        : 'No GEMINI_API_KEY/OPENAI_API_KEY found in runtime environment (redeploy on Vercel after adding env vars). Used local regex fallback.',
     },
   };
 }
