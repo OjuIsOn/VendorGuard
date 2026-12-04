@@ -69,6 +69,7 @@ export const LiveRunner: React.FC = () => {
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [activeStageIndex, setActiveStageIndex] = useState<number>(-1);
   const [decision, setDecision] = useState<OnboardingDecision | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'entity' | 'rules' | 'action'>('entity');
   const [copiedEmail, setCopiedEmail] = useState<boolean>(false);
 
@@ -78,6 +79,7 @@ export const LiveRunner: React.FC = () => {
     setSelectedScenario(scenario);
     setSubmission(JSON.parse(JSON.stringify(scenario.payload)));
     setDecision(null);
+    setErrorMsg(null);
     setActiveStageIndex(-1);
   };
 
@@ -85,6 +87,12 @@ export const LiveRunner: React.FC = () => {
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setErrorMsg(null);
+
+    if (file.size > 4 * 1024 * 1024) {
+      setErrorMsg('Attached file exceeds 4 MB limit for serverless processing. Please upload a smaller PDF/image.');
+      return;
+    }
 
     if (file.type === 'text/plain') {
       const reader = new FileReader();
@@ -113,13 +121,8 @@ export const LiveRunner: React.FC = () => {
   const handleExecutePipeline = async () => {
     setIsRunning(true);
     setDecision(null);
-    setActiveStageIndex(0);
-
-    // Smooth stage stepping simulation for visual clarity
-    for (let i = 0; i < 4; i++) {
-      setActiveStageIndex(i);
-      await new Promise(r => setTimeout(r, 180));
-    }
+    setErrorMsg(null);
+    setActiveStageIndex(0); // Spin on Stage 1 while backend extracts & processes
 
     try {
       const payload =
@@ -140,15 +143,22 @@ export const LiveRunner: React.FC = () => {
         body: JSON.stringify(payload),
       });
 
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error('Failed to process vendor submission');
+        throw new Error(data.error || `Server returned HTTP ${res.status}`);
       }
 
-      const result: OnboardingDecision = await res.json();
-      setActiveStageIndex(4);
+      const result: OnboardingDecision = data;
+      // Step through Stages 2-5 visually after backend completes
+      for (let i = 1; i < 5; i++) {
+        setActiveStageIndex(i);
+        await new Promise(r => setTimeout(r, 130));
+      }
       setDecision(result);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setActiveStageIndex(-1);
+      setErrorMsg(err?.message || 'Failed to process vendor submission.');
     } finally {
       setIsRunning(false);
     }
@@ -602,9 +612,41 @@ export const LiveRunner: React.FC = () => {
             </div>
           </div>
 
+          {/* Error Banner */}
+          {errorMsg && (
+            <div className="p-4 rounded-2xl border border-rose-500/40 bg-rose-950/30 text-rose-200 text-xs flex items-start gap-2.5">
+              <XCircle className="h-4 w-4 text-rose-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold">Pipeline Execution Failed</p>
+                <p className="text-rose-300/90 mt-0.5">{errorMsg}</p>
+              </div>
+            </div>
+          )}
+
           {/* Decision Summary Card */}
           {decision ? (
             <div className="space-y-4">
+              {decision.extractedSubmission && (
+                <div className="p-4 rounded-2xl border border-indigo-500/30 bg-indigo-950/20 text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-indigo-300 flex items-center gap-1.5">
+                      <Cpu className="h-3.5 w-3.5" />
+                      <span>Stage 1 AI Extracted Profile ({decision.extractionMeta?.mode})</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400">
+                      {decision.extractionMeta?.latencyMs}ms
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-[11px] text-slate-300">
+                    <div>PAN: <span className="text-white">{decision.extractedSubmission.panNumber || '—'}</span></div>
+                    <div>GSTIN: <span className="text-white">{decision.extractedSubmission.gstin || '—'}</span></div>
+                    <div>State: <span className="text-white">{decision.extractedSubmission.state || '—'}</span></div>
+                    <div>IFSC: <span className="text-white">{decision.extractedSubmission.bankingInfo.ifscCode || '—'}</span></div>
+                    <div>A/C Holder: <span className="text-white">{decision.extractedSubmission.bankingInfo.accountHolderName || '—'}</span></div>
+                    <div>Docs: <span className="text-white">{decision.extractedSubmission.documents.map(d => d.type).join(', ') || 'none'}</span></div>
+                  </div>
+                </div>
+              )}
               <div
                 className={`p-5 rounded-2xl border shadow-xl ${
                   decision.status === 'APPROVED'
